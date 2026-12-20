@@ -24,7 +24,7 @@ class DeepDivePreferencesWindow(Adw.PreferencesWindow):
         session_group = Adw.PreferencesGroup(title="Pomodoro")
         timer_page.add(session_group)
 
-        pomo_val = self.timer.durations[TimerState.FOCUS] if self.timer else 55
+        pomo_val = self.timer.durations[TimerState.FOCUS] if self.timer else 25
         self.pomo_row = self._create_spin_row(
             "Pomodoro Duration", "In minutes (Max: 120)", 1, 120, pomo_val, self._on_pomo_changed
         )
@@ -42,7 +42,7 @@ class DeepDivePreferencesWindow(Adw.PreferencesWindow):
         session_group.add(self.short_break_row)
 
         long_val = (
-            self.timer.durations.get(TimerState.LONG_BREAK, 10) if self.timer else 10
+            self.timer.durations.get(TimerState.LONG_BREAK, 15) if self.timer else 15
         )
         self.long_break_row = self._create_spin_row(
             "Long Break Duration",
@@ -463,7 +463,7 @@ class DeepDivePreferencesWindow(Adw.PreferencesWindow):
                 del_btn = Gtk.Button(icon_name="user-trash-symbolic")
                 del_btn.set_valign(Gtk.Align.CENTER)
                 del_btn.add_css_class("destructive-action")
-                del_btn.connect("clicked", self._create_delete_cb(p_id, row, is_project=True))
+                del_btn.connect("clicked", self._create_delete_project_cb(p_id, row))
                 row.add_suffix(del_btn)
             self.projects_list_group.add(row)
             self._project_rows.append(row)
@@ -484,18 +484,13 @@ class DeepDivePreferencesWindow(Adw.PreferencesWindow):
             toast = Adw.Toast.new("Project already exists")
             self.add_toast(toast)
 
-    def _create_delete_cb(self, item_id, row, is_project=True):
+    def _create_delete_project_cb(self, project_id, row):
         def on_delete(btn):
-            if is_project:
-                db.delete_project(item_id)
-                self.projects_list_group.remove(row)
-                self._project_rows.remove(row)
-                main_win = self.get_transient_for()
-                if main_win and hasattr(main_win, "_load_projects"):
-                    main_win._load_projects()
-            else:
-                db.remove_website(item_id)
-                self.websites_list_group.remove(row)
-                self._website_rows.remove(row)
+            db.delete_project(project_id)
+            self.projects_list_group.remove(row)
+            self._project_rows.remove(row)
+            main_win = self.get_transient_for()
+            if main_win and hasattr(main_win, "_load_projects"):
+                main_win._load_projects()
         return on_delete
 

@@ -12,7 +12,7 @@
 ## 3. Terms We Use
 * **Submerge Mode:** The mode where you can't pause the timer. 
 * **Give Up:** The button you press to stop a session early. We use "Give Up" instead of "Pause" or "Stop" to make you think before quitting.
-* **Surface (Breaks):** When your work timer ends and you take a break. Notifications turn back on and websites are unblocked.
+* **Surface (Breaks):** When your work timer ends and you take a break and notifications turn back on.
 
 ## 4. Main Features
 

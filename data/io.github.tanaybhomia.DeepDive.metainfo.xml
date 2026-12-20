@@ -58,6 +58,18 @@
   </screenshots>
 
   <releases>
+    <release version="1.2.0" date="2026-12-20">
+      <description>
+        <p>Notifications, Window Memory, and Stability Improvements</p>
+        <ul>
+          <li>Added alert sounds when Pomodoro and break sessions finish.</li>
+          <li>Separated notification and sound toggles for Pomodoro and break sessions.</li>
+          <li>Remember window dimensions and maximized state across restarts.</li>
+          <li>Improved timer accuracy with monotonic clock tracking to prevent drift.</li>
+          <li>Updated About debug information, donate link handling, and Flatpak DND permissions.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-09-26">
       <description>
         <p>Hotfix: Persistent Configuration State</p>

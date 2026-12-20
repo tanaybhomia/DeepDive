@@ -137,14 +137,8 @@ class DeepDiveApplication(Adw.Application):
             GLib.timeout_add(500, remove_no_transition)
 
     def _do_quit(self):
-
-        # Absolute failsafe: if GTK or PyGObject fails to terminate the process after self.quit(), nuke it.
-        import os, threading
-        def _nuke():
-            import time
-            time.sleep(0.5)
-            os._exit(0)
-        threading.Thread(target=_nuke, daemon=True).start()
+        import os
+        import threading
 
         try:
             win = self.props.active_window
@@ -159,20 +153,25 @@ class DeepDiveApplication(Adw.Application):
 
                 if hasattr(win, "save_window_geometry"):
                     win.save_window_geometry()
-                    
+
                 if hasattr(win, "timer") and win.timer and getattr(win.timer, "dnd_sync", False):
                     win.timer._set_gnome_dnd(False)
-                    
+
                 if hasattr(win, "stopwatch") and win.stopwatch and getattr(win.stopwatch, "dnd_sync", False):
                     win.stopwatch._set_gnome_dnd(False)
-                    
-                    # Use a thread with timeout to prevent sudo from hanging the app
+
+            def _nuke():
+                import time
+                time.sleep(0.5)
+                os._exit(0)
+
+            threading.Thread(target=_nuke, daemon=True).start()
             self.quit()
         except Exception as e:
             print(f"Error during quit: {e}")
             try:
                 self.quit()
-            except:
+            except Exception:
                 pass
 
     def _attempt_quit(self, win):
@@ -352,18 +351,7 @@ class DeepDiveApplication(Adw.Application):
         about.add_link("Wiki", "https://github.com/tanaybhomia/DeepDive/wiki")
         about.add_link("Donate", "https://tanaybhomia.github.io/DeepDive/donate.html")
 
-        debug_info = (
-            "os: Fedora Linux 44 (Workstation Edition)\n"
-            "prefix: /usr\n"
-            "flatpak: false\n"
-            "version: 1.4.0\n"
-            "python: 3.14.6\n"
-            "gtk: 4.22.4\n"
-            "libadwaita: 1.9.3\n"
-            "tesseract: 5.5.3\n"
-            "pillow: 12.3.0"
-        )
-        about.set_debug_info(debug_info)
+        about.set_debug_info(self._get_debug_info(version))
         about.set_debug_info_filename("DeepDive_Debug_Info.txt")
 
         about.add_credit_section("Code by", ["Tanay Bhomia https://tanaybhomia.github.io/"])
@@ -378,6 +366,42 @@ class DeepDiveApplication(Adw.Application):
         about.connect("activate-link", on_activate_link)
 
         about.present()
+
+    def _get_debug_info(self, version):
+        import os
+        import platform
+
+        os_name = platform.platform()
+        for os_release in ("/run/host/os-release", "/etc/os-release"):
+            if os.path.exists(os_release):
+                try:
+                    with open(os_release, "r", encoding="utf-8") as f:
+                        for line in f:
+                            if line.startswith("PRETTY_NAME="):
+                                os_name = line.split("=", 1)[1].strip().strip('"')
+                                break
+                    break
+                except Exception:
+                    pass
+
+        is_flatpak = "true" if os.path.exists("/.flatpak-info") else "false"
+        is_devel = "true" if os.environ.get("DEEPDIVE_DEVEL") else "false"
+        gtk_ver = f"{Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}"
+        adw_ver = f"{Adw.get_major_version()}.{Adw.get_minor_version()}.{Adw.get_micro_version()}"
+        desktop = os.environ.get("XDG_CURRENT_DESKTOP", "unknown")
+        session = os.environ.get("XDG_SESSION_TYPE", "unknown")
+
+        return (
+            f"os: {os_name}\n"
+            f"flatpak: {is_flatpak}\n"
+            f"devel: {is_devel}\n"
+            f"version: {version}\n"
+            f"python: {platform.python_version()}\n"
+            f"gtk: {gtk_ver}\n"
+            f"libadwaita: {adw_ver}\n"
+            f"desktop: {desktop}\n"
+            f"session: {session}"
+        )
 
     def _on_toggle_submerge(self, action, param):
         win = self.props.active_window

@@ -28,7 +28,6 @@ Deep Dive is a focused productivity application built natively for the GNOME des
 
 Most pomodoro timers are just simple countdowns. Deep Dive is designed with the "Submerge" productivity philosophy in mind, stopping you from cheating yourself out of focus time.
 - **Submerge Discipline**: The ultimate "commit or quit" setting. When activated, you cannot pause or skip a session. You must either finish the 25 minutes or hit "Give Up" to discard the entire session completely.
-- **Seamless Distraction Blocking**: Deep Dive can automatically restrict access to distracting websites the second a Pomodoro starts, and instantly unblock them when you take a break.
 - **Deep GNOME Integration**: Deep Dive feels at home on Linux. It automatically puts your desktop in Do Not Disturb mode when focusing and creates full-screen Break Overlays to physically force you away from the screen when it's time to rest.
 
 ## Core Features
@@ -66,7 +65,7 @@ This script creates a separate "Deep Dive (Development)" entry in your GNOME app
 
 ## Architecture
 
-Deep Dive follows the GNOME Human Interface Guidelines (HIG) perfectly. It utilizes native Libadwaita widgets, Adwaita preferences windows, and leverages Polkit for secure, password-less `/etc/hosts` manipulation.
+Deep Dive follows the GNOME Human Interface Guidelines (HIG) and utilizes native Libadwaita widgets and Adwaita preferences windows backed by a local SQLite database.
 
 ## License
 

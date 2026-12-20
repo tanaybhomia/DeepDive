@@ -319,7 +319,6 @@ class DeepDiveWindow(Adw.ApplicationWindow):
         self.btn_submerge.set_active(self.is_submerged)
         self.btn_submerge.set_tooltip_text("Submerge Mode")
         self.btn_submerge.set_can_focus(False)
-        self.btn_submerge.set_can_focus(False)
         self.btn_submerge.connect("toggled", self._on_submerge_toggled)
         self.header.pack_start(self.btn_submerge)
         self._update_submerge_theme()
@@ -982,9 +981,9 @@ class DeepDiveWindow(Adw.ApplicationWindow):
         
         def on_response(dlg, response):
             if response == "donate":
-                import webbrowser
-                # Check if there is a donate page, else fallback to github
-                webbrowser.open("https://github.com/sponsors/tanaybhomia")
+                Gio.AppInfo.launch_default_for_uri(
+                    "https://tanaybhomia.github.io/DeepDive/donate.html", None
+                )
             elif response == "close":
                 pass
                 
@@ -1152,6 +1151,8 @@ class DeepDiveWindow(Adw.ApplicationWindow):
         if selected_idx < len(self._projects_map):
             project_id = self._projects_map[selected_idx][0]
             db.log_session(project_id, completed_state, completed_duration * 60)
+            if hasattr(self, "stats_page"):
+                self.stats_page.update_stats()
 
         if completed_state == "Focus":
 
