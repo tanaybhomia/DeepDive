@@ -310,6 +310,36 @@ tooltip.submerge-theme label,
     color: @window_fg_color;
 }
 
+.deepdive-support-card {
+    background-color: mix(@card_bg_color, @accent_bg_color, 0.10);
+    border: 1px solid alpha(@accent_bg_color, 0.25);
+    border-radius: 14px;
+    padding: 18px 20px;
+}
+
+.deepdive-support-card .support-title {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.deepdive-support-card .support-text {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+button.deepdive-support-btn {
+    margin-top: 4px;
+    padding: 8px 18px;
+    border-radius: 9999px;
+    font-weight: 700;
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+}
+
+button.deepdive-support-btn:hover {
+    background-color: mix(@accent_bg_color, white, 0.12);
+}
+
 
 /* Suppress excessive focus rings */
 window *:focus, window *:focus-visible, window *:focus-within { outline: none !important; outline-color: transparent !important; box-shadow: none !important; }

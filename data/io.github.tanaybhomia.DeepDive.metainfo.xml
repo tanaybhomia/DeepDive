@@ -60,40 +60,49 @@
   <releases>
     <release version="1.2.0" date="2026-12-20">
       <description>
-        <p>Notifications, Window Memory, and Stability Improvements</p>
+        <p>New Features</p>
         <ul>
-          <li>Added alert sounds when Pomodoro and break sessions finish.</li>
-          <li>Separated notification and sound toggles for Pomodoro and break sessions.</li>
-          <li>Remember window dimensions and maximized state across restarts.</li>
-          <li>Improved timer accuracy with monotonic clock tracking to prevent drift.</li>
-          <li>Updated About debug information, donate link handling, and Flatpak DND permissions.</li>
+          <li>Focus and Break Alerts: Added distinct notification messages and alert sounds when Pomodoro and break sessions finish.</li>
+          <li>Window Memory: Deep Dive now remembers your last window dimensions and maximized state across restarts.</li>
+          <li>What's New Dialog: Added a dedicated release notes view with separated features and bug fixes.</li>
+        </ul>
+        <p>Bug Fixes</p>
+        <ul>
+          <li>Monotonic Timer Accuracy: Replaced tick counting with monotonic clock tracking to prevent timer and stopwatch drift.</li>
+          <li>Submerge Toast Timing: Adjusted Submerge Mode toast behavior and styling for consistent feedback.</li>
+          <li>About Debug Info: Replaced static debug values with live OS, Python, GTK, and Libadwaita environment details.</li>
+          <li>Donate Link Consistency: Unified the What's New support action with the main menu donate page using desktop portals.</li>
+          <li>Flatpak DND Permissions: Added dconf sandbox permissions for System Do Not Disturb sync and cleaned up duplicate logic.</li>
         </ul>
       </description>
     </release>
     <release version="1.1.1" date="2026-09-26">
       <description>
-        <p>Hotfix: Persistent Configuration State</p>
+        <p>Bug Fixes</p>
         <ul>
-          <li>Fixed an issue in Flatpak where all user configurations and database settings were wiped upon restarting the app.</li>
-          <li>Fixed an issue where the update banner continuously appeared after closing and reopening the app.</li>
+          <li>Persistent Configuration State: Fixed an issue in Flatpak where user configurations and database settings were wiped upon restarting the app.</li>
+          <li>Update Banner Persistence: Fixed an issue where the update banner continuously appeared after closing and reopening the app.</li>
         </ul>
       </description>
     </release>
-            <release version="1.1.0" date="2026-09-17">
+    <release version="1.1.0" date="2026-09-17">
       <description>
-        <p>Window Resizing Fix + More</p>
+        <p>New Features</p>
         <ul>
-          <li>Made the app more resizeable</li>
-          <li>Removed a condition which made the app run in the background even after closing</li>
-          <li>Change the appearance of the stats filter</li>
+          <li>Flexible Window Sizing: Made the main application window more resizable across smaller viewports.</li>
+          <li>Stats Filter Appearance: Updated the stats time range filter to use a linked toggle group.</li>
+        </ul>
+        <p>Bug Fixes</p>
+        <ul>
+          <li>Background Close Behavior: Removed a condition that kept the app running in the background even after closing.</li>
         </ul>
       </description>
     </release>
     <release version="1.0.0" date="2026-08-27">
       <description>
-        <p>Initial Release of Deep Dive!</p>
+        <p>New Features</p>
         <ul>
-          <li>Includes Submerge Mode and Project Tracking.</li>
+          <li>Initial Release: Includes Submerge Mode, Break Overlays, Do Not Disturb sync, Mini Mode, and Project Tracking.</li>
         </ul>
       </description>
     </release>
