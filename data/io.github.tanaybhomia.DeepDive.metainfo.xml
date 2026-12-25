@@ -58,6 +58,19 @@
   </screenshots>
 
   <releases>
+    <release version="1.2.1" date="2026-12-25">
+      <description>
+        <p>New Features</p>
+        <ul>
+          <li>Release History View: Added a Previous Releases section in the What's New window and full version history in About.</li>
+          <li>Built-in Alert Sounds: Added bundled notification chimes with GStreamer playback fallback when GSound is unavailable.</li>
+        </ul>
+        <p>Bug Fixes</p>
+        <ul>
+          <li>Flatpak Startup Crash: Fixed a crash on launch caused by requiring GSound when the GNOME 50 runtime does not provide it.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-20">
       <description>
         <p>New Features</p>

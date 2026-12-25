@@ -293,7 +293,7 @@ class DeepDiveApplication(Adw.Application):
     def _on_about_action(self, action, param):
         from deepdive.whats_new import get_release_notes_data
 
-        version, _date, _rels, release_notes = get_release_notes_data()
+        version, _date, _rels, _prev, release_notes = get_release_notes_data()
 
         about = Adw.AboutWindow(
             application_name="Deep Dive",

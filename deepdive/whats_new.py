@@ -35,19 +35,19 @@ def _parse_version_tuple(version_str):
 def get_release_notes_data(last_seen_version=None):
     path = _find_metainfo_path()
     if not path:
-        return "1.0.0", "", [], "<ul><li>No release notes available</li></ul>"
+        return "1.0.0", "", [], [], "<ul><li>No release notes available</li></ul>"
 
     try:
         tree = ET.parse(path)
         root = tree.getroot()
         releases_el = root.find("releases")
         if releases_el is None:
-            return "1.0.0", "", [], "<ul><li>No release notes available</li></ul>"
+            return "1.0.0", "", [], [], "<ul><li>No release notes available</li></ul>"
 
         all_releases = []
-        about_notes_html = "<ul><li>No release notes available</li></ul>"
+        about_html_parts = []
 
-        for idx, rel in enumerate(releases_el.findall("release")):
+        for rel in releases_el.findall("release"):
             version = rel.get("version", "1.0.0")
             date_str = rel.get("date", "")
             desc = rel.find("description")
@@ -55,7 +55,7 @@ def get_release_notes_data(last_seen_version=None):
             features = []
             bug_fixes = []
             current_bucket = features
-            html_parts = []
+            rel_html_parts = []
 
             if desc is not None:
                 for child in desc:
@@ -65,7 +65,9 @@ def get_release_notes_data(last_seen_version=None):
                             current_bucket = bug_fixes
                         else:
                             current_bucket = features
-                        html_parts.append(f"<p>{GLib.markup_escape_text(heading)}</p>")
+                        rel_html_parts.append(
+                            f"<p>v{GLib.markup_escape_text(version)}: {GLib.markup_escape_text(heading)}</p>"
+                        )
                     elif child.tag == "ul":
                         li_html = []
                         for li in child.findall("li"):
@@ -74,10 +76,10 @@ def get_release_notes_data(last_seen_version=None):
                                 current_bucket.append(item_text)
                                 li_html.append(f"<li>{GLib.markup_escape_text(item_text)}</li>")
                         if li_html:
-                            html_parts.append("<ul>" + "".join(li_html) + "</ul>")
+                            rel_html_parts.append("<ul>" + "".join(li_html) + "</ul>")
 
-            if idx == 0 and html_parts:
-                about_notes_html = "".join(html_parts)
+            if rel_html_parts:
+                about_html_parts.extend(rel_html_parts)
 
             all_releases.append(
                 {
@@ -88,8 +90,14 @@ def get_release_notes_data(last_seen_version=None):
                 }
             )
 
+        about_notes_html = (
+            "".join(about_html_parts)
+            if about_html_parts
+            else "<ul><li>No release notes available</li></ul>"
+        )
+
         if not all_releases:
-            return "1.0.0", "", [], about_notes_html
+            return "1.0.0", "", [], [], about_notes_html
 
         latest_version = all_releases[0]["version"]
         latest_date = all_releases[0]["date"]
@@ -103,10 +111,13 @@ def get_release_notes_data(last_seen_version=None):
         else:
             releases_to_show = [all_releases[0]]
 
-        return latest_version, latest_date, releases_to_show, about_notes_html
+        shown_versions = {r["version"] for r in releases_to_show}
+        previous_releases = [r for r in all_releases if r["version"] not in shown_versions]
+
+        return latest_version, latest_date, releases_to_show, previous_releases, about_notes_html
     except Exception as e:
         print(f"XML parse error: {e}")
-        return "1.0.0", "", [], "<ul><li>No release notes available</li></ul>"
+        return "1.0.0", "", [], [], "<ul><li>No release notes available</li></ul>"
 
 
 def _open_uri(parent, uri):
@@ -118,7 +129,7 @@ def _open_uri(parent, uri):
 
 
 class WhatsNewWindow(Adw.Window):
-    def __init__(self, parent_win, version, date_str, releases_list):
+    def __init__(self, parent_win, version, date_str, releases_list, previous_releases=None):
         super().__init__(
             transient_for=parent_win,
             modal=True,
@@ -196,71 +207,38 @@ class WhatsNewWindow(Adw.Window):
         )
 
         for r_idx, rel in enumerate(rels_to_show):
-            rel_ver = rel.get("version", "")
-            rel_date = rel.get("date", "")
-
-            if is_multi_release:
-                rel_formatted_date = self._format_date(rel_date)
-                date_part = (
-                    f" <span size='small' foreground='gray'>({GLib.markup_escape_text(rel_formatted_date)})</span>"
-                    if rel_formatted_date
-                    else ""
-                )
-                ver_header_lbl = Gtk.Label(
-                    label=f"<span size='13500' weight='bold'>Version {GLib.markup_escape_text(rel_ver)}</span>{date_part}",
-                    use_markup=True,
-                    halign=Gtk.Align.START,
-                    margin_top=14 if r_idx > 0 else 4,
-                    margin_bottom=6,
-                )
-                content_box.append(ver_header_lbl)
-
-            features = rel.get("features", [])
-            bug_fixes = rel.get("bug_fixes", [])
-
-            if features:
-                feat_title = Gtk.Label(
-                    label="<b>New Features</b>",
-                    use_markup=True,
-                    halign=Gtk.Align.START,
-                    margin_top=8,
-                    margin_bottom=8,
-                )
-                content_box.append(feat_title)
-
-                feat_box = Gtk.Box(
-                    orientation=Gtk.Orientation.VERTICAL,
-                    spacing=10,
-                    margin_bottom=14,
-                )
-                for item in features:
-                    feat_box.append(self._build_bullet_row(item))
-                content_box.append(feat_box)
-
-            if bug_fixes:
-                fix_title = Gtk.Label(
-                    label="<b>Bug Fixes</b>",
-                    use_markup=True,
-                    halign=Gtk.Align.START,
-                    margin_top=12 if features else 8,
-                    margin_bottom=8,
-                )
-                content_box.append(fix_title)
-
-                fix_box = Gtk.Box(
-                    orientation=Gtk.Orientation.VERTICAL,
-                    spacing=10,
-                    margin_bottom=14,
-                )
-                for item in bug_fixes:
-                    fix_box.append(self._build_bullet_row(item))
-                content_box.append(fix_box)
-
+            self._append_release_section(
+                content_box,
+                rel,
+                show_header=is_multi_release,
+                is_first=(r_idx == 0),
+            )
             if is_multi_release and r_idx < len(rels_to_show) - 1:
                 sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
                 sep.set_margin_top(12)
                 sep.set_margin_bottom(12)
                 content_box.append(sep)
+
+        prev_list = previous_releases if previous_releases else []
+        if prev_list:
+            expander = Gtk.Expander(label="Previous Releases")
+            expander.set_margin_top(8)
+            expander.set_margin_bottom(8)
+            prev_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0, margin_top=8)
+            for p_idx, rel in enumerate(prev_list):
+                self._append_release_section(
+                    prev_box,
+                    rel,
+                    show_header=True,
+                    is_first=(p_idx == 0),
+                )
+                if p_idx < len(prev_list) - 1:
+                    sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+                    sep.set_margin_top(12)
+                    sep.set_margin_bottom(12)
+                    prev_box.append(sep)
+            expander.set_child(prev_box)
+            content_box.append(expander)
 
         thanks_lbl = Gtk.Label(
             label="<span size='small' foreground='gray'>Thanks for reading, and stay focused!</span>",
@@ -324,6 +302,67 @@ class WhatsNewWindow(Adw.Window):
         scroll.set_child(clamp)
         main_box.append(scroll)
         self.set_content(main_box)
+
+    def _append_release_section(self, container, rel, show_header=True, is_first=True):
+        rel_ver = rel.get("version", "")
+        rel_date = rel.get("date", "")
+
+        if show_header:
+            rel_formatted_date = self._format_date(rel_date)
+            date_part = (
+                f" <span size='small' foreground='gray'>({GLib.markup_escape_text(rel_formatted_date)})</span>"
+                if rel_formatted_date
+                else ""
+            )
+            ver_header_lbl = Gtk.Label(
+                label=f"<span size='13500' weight='bold'>Version {GLib.markup_escape_text(rel_ver)}</span>{date_part}",
+                use_markup=True,
+                halign=Gtk.Align.START,
+                margin_top=4 if is_first else 14,
+                margin_bottom=6,
+            )
+            container.append(ver_header_lbl)
+
+        features = rel.get("features", [])
+        bug_fixes = rel.get("bug_fixes", [])
+
+        if features:
+            feat_title = Gtk.Label(
+                label="<b>New Features</b>",
+                use_markup=True,
+                halign=Gtk.Align.START,
+                margin_top=8,
+                margin_bottom=8,
+            )
+            container.append(feat_title)
+
+            feat_box = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL,
+                spacing=10,
+                margin_bottom=14,
+            )
+            for item in features:
+                feat_box.append(self._build_bullet_row(item))
+            container.append(feat_box)
+
+        if bug_fixes:
+            fix_title = Gtk.Label(
+                label="<b>Bug Fixes</b>",
+                use_markup=True,
+                halign=Gtk.Align.START,
+                margin_top=12 if features else 8,
+                margin_bottom=8,
+            )
+            container.append(fix_title)
+
+            fix_box = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL,
+                spacing=10,
+                margin_bottom=14,
+            )
+            for item in bug_fixes:
+                fix_box.append(self._build_bullet_row(item))
+            container.append(fix_box)
 
     def _format_date(self, date_str):
         if not date_str:

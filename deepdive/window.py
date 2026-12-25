@@ -1,10 +1,21 @@
+import os
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-gi.require_version("GSound", "1.0")
-from gi.repository import GSound
+try:
+    gi.require_version("GSound", "1.0")
+    from gi.repository import GSound
+except (ImportError, ValueError):
+    GSound = None
+
+try:
+    gi.require_version("Gst", "1.0")
+    from gi.repository import Gst
+except (ImportError, ValueError):
+    Gst = None
+
 from gi.repository import Gtk, Adw, Gdk, Gio, GObject, GLib
 from deepdive.timer import TimerLogic, StopwatchLogic
 from deepdive.database import db
@@ -233,11 +244,13 @@ class DeepDiveWindow(Adw.ApplicationWindow):
         self.connect("notify::maximized", self._on_geometry_changed)
 
         self.sound_ctx = None
-        try:
-            self.sound_ctx = GSound.Context()
-            self.sound_ctx.init()
-        except Exception as e:
-            print(f"GSound initialization failed: {e}")
+        self._gst_player = None
+        if GSound is not None:
+            try:
+                self.sound_ctx = GSound.Context()
+                self.sound_ctx.init()
+            except Exception as e:
+                print(f"GSound initialization failed: {e}")
         self.timer = TimerLogic()
         self.timer.on_tick_callback = self._on_timer_tick
         self.timer.on_state_change_callback = self._on_state_change
@@ -259,7 +272,13 @@ class DeepDiveWindow(Adw.ApplicationWindow):
 
         # Update Banner Logic
         last_seen = db.get_setting("last_seen_version", "1.0.0")
-        self.latest_version, self.latest_date, self.unseen_releases, _ = get_release_notes_data(last_seen)
+        (
+            self.latest_version,
+            self.latest_date,
+            self.unseen_releases,
+            self.previous_releases,
+            _,
+        ) = get_release_notes_data(last_seen)
         
         self.banner = Adw.Banner(title=f"Deep Dive just got better! (v{self.latest_version})", button_label="What's New")
         self.banner.add_css_class("deepdive-update-banner")
@@ -925,6 +944,7 @@ class DeepDiveWindow(Adw.ApplicationWindow):
             self.latest_version,
             self.latest_date,
             self.unseen_releases,
+            self.previous_releases,
         )
         win.present()
 
@@ -1066,20 +1086,49 @@ class DeepDiveWindow(Adw.ApplicationWindow):
         if app:
             app.send_notification("deepdive-timer", notification)
 
-    def _on_timer_finish(self, completed_state, completed_duration):
+    def _play_alert_sound(self, is_focus):
         if self.sound_ctx:
             try:
-                play_pomo = db.get_setting("play_sounds_pomodoro", "True") == "True"
-                play_break = db.get_setting("play_sounds_break", "True") == "True"
-                
-                if completed_state == "Focus":
-                    if play_pomo:
-                        self.sound_ctx.play_simple({"event.id": "complete"})
-                else:
-                    if play_break:
-                        self.sound_ctx.play_simple({"event.id": "alarm-clock-elapsed"})
+                event_id = "complete" if is_focus else "alarm-clock-elapsed"
+                self.sound_ctx.play_simple({"event.id": event_id})
+                return
             except Exception as e:
-                print(f"Failed to play sound: {e}")
+                print(f"Failed to play sound with GSound: {e}")
+
+        if Gst is not None:
+            try:
+                if not Gst.is_initialized():
+                    Gst.init(None)
+                sound_name = "focus_complete.wav" if is_focus else "break_complete.wav"
+                sound_path = os.path.join(os.path.dirname(__file__), "sounds", sound_name)
+                if os.path.exists(sound_path):
+                    if self._gst_player is not None:
+                        self._gst_player.set_state(Gst.State.NULL)
+                    player = Gst.ElementFactory.make("playbin", None)
+                    if player is not None:
+                        player.set_property("uri", GLib.filename_to_uri(sound_path, None))
+                        bus = player.get_bus()
+                        if bus is not None:
+                            bus.add_signal_watch()
+                            bus.connect("message::eos", lambda b, m: player.set_state(Gst.State.NULL))
+                            bus.connect("message::error", lambda b, m: player.set_state(Gst.State.NULL))
+                        player.set_state(Gst.State.PLAYING)
+                        self._gst_player = player
+                        return
+            except Exception as e:
+                print(f"Failed to play sound with GStreamer: {e}")
+
+        display = Gdk.Display.get_default()
+        if display is not None:
+            display.beep()
+
+    def _on_timer_finish(self, completed_state, completed_duration):
+        play_pomo = db.get_setting("play_sounds_pomodoro", "True") == "True"
+        play_break = db.get_setting("play_sounds_break", "True") == "True"
+        if (completed_state == "Focus" and play_pomo) or (
+            completed_state != "Focus" and play_break
+        ):
+            self._play_alert_sound(completed_state == "Focus")
         if not self.timer.is_running:
             self._set_running_ui_state(False)
         self._update_time_display()
